@@ -13,6 +13,41 @@ services:
       FLASK_APP: app.py
       FLASK_RUN_HOST: 0.0.0.0
     command: flask run
+  cadvisor:
+    image: gcr.io/cadvisor/cadvisor:latest
+    container_name: cadvisor
+    ports:
+      - 8080:8080
+    volumes:
+      - /:/rootfs:ro
+      - /var/run:/var/run:rw
+      - /sys:/sys:ro
+      - /var/lib/docker/:/var/lib/docker:ro
+    depends_on:
+      - redis
+  redis:
+    image: redis:latest
+    container_name: redis
+    ports:
+      - 6379:6379
+  st-agent:
+    image: sematext/agent:latest-4
+    privileged: true
+    environment:
+      - INFRA_TOKEN=bf2560b1-2c05-44f8-bdbd-9a8d1cbf7c6f
+      - REGION=EU
+    cap_add:
+      - SYS_ADMIN
+    restart: always
+    volumes:
+      - /:/hostfs:ro,rslave
+      - /etc/passwd:/etc/passwd:ro
+      - /etc/group:/etc/group:ro
+      - /var/run/:/var/run
+      - /sys/kernel/debug:/sys/kernel/debug
+      - /sys:/host/sys:ro
+      - /dev:/hostfs/dev:ro
+      - /var/run/docker.sock:/var/run/docker.sock:ro
 
 volumes:
   db_data:

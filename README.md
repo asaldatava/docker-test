@@ -53,3 +53,56 @@ curl -X POST http://localhost:5000/users \
 -d '{"name": "Alice", "email": "alice@example.com"}'
 
 ```
+
+## Add monitoring using cAdvisor. 
+
+To monitor with cAdvisor add the following piece of code to docker-compose.yaml, to services section:
+
+```declarative
+  cadvisor:
+    image: gcr.io/cadvisor/cadvisor:latest
+    container_name: cadvisor
+    ports:
+      - 8080:8080
+    volumes:
+      - /:/rootfs:ro
+      - /var/run:/var/run:rw
+      - /sys:/sys:ro
+      - /var/lib/docker/:/var/lib/docker:ro
+    depends_on:
+      - redis
+  redis:
+    image: redis:latest
+    container_name: redis
+    ports:
+      - 6379:6379
+```
+
+In broswer nawigate to localhost:8080. 
+
+## Add monitoring using sematext
+
+To monitor application and host with sematext, add sematext agent to docker-compose.yaml into services section:
+
+```declarative
+  st-agent:
+    image: sematext/agent:latest-4
+    privileged: true
+    environment:
+      - INFRA_TOKEN=bf2560b1-2c05-44f8-bdbd-9a8d1cbf7c6f
+      - REGION=EU
+    cap_add:
+      - SYS_ADMIN
+    restart: always
+    volumes:
+      - /:/hostfs:ro,rslave
+      - /etc/passwd:/etc/passwd:ro
+      - /etc/group:/etc/group:ro
+      - /var/run/:/var/run
+      - /sys/kernel/debug:/sys/kernel/debug
+      - /sys:/host/sys:ro
+      - /dev:/hostfs/dev:ro
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+```
+In browser navigate to https://apps.sematext.com. Add Monitoring App. After that you get a infra_token
+that should be used in sematext agent.
